@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alaa Eldewer · Contact Card</title>
+  <meta property="og:title" content="Alaa Eldewer · Contact Card">
+  <meta property="og:description" content="AI Automation Engineer, save my contact in one tap.">
+  <meta property="og:image" content="https://alaadewer.github.io/contact/avatar.jpg">
+</head>
+<body>
+  <img src="avatar.jpg" alt="Alaa Eldewer" width="120">
+  <h1>Alaa Eldewer</h1>
+  <p>AI Automation Engineer | Agentic AI</p>
+  <p>Cairo, Egypt</p>
+
+  <a href="contact.vcf" download>Save contact</a>
+  <a href="https://wa.me/201014002876">WhatsApp me</a>
+  <button id="share">Share</button>
+
+  <a href="tel:+201014002876">Call</a>
+  <a href="mailto:alaadewer@gmail.com">Email</a>
+  <a href="https://www.linkedin.com/in/alaa-eldewer/">LinkedIn</a>
+  <a href="https://github.com/alaadewer">GitHub</a>
+
+  <div id="qr"></div>
+
+  <script>
+    document.getElementById('share').onclick = () => {
+      if (navigator.share) navigator.share({title: document.title, url: location.href});
+      else navigator.clipboard.writeText(location.href);
+    };
+  </script>
+</body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  new QRCode(document.getElementById('qr'), {
+    text: 'https://alaadewer.github.io/contact/contact.vcf',
+    width: 180, height: 180
+  });
+</script>
+</html>
