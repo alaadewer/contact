@@ -68,9 +68,23 @@ h2{font-size:1.05rem;margin:28px 0 10px;color:var(--muted);font-weight:600}
 
 /* QR */
 .scan{margin-top:8px;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-align:center}
-#qr{display:inline-block;background:var(--white);padding:12px;border-radius:12px;margin:6px 0 12px}
 #qr img,#qr canvas{display:block}
 .scan p{color:var(--muted);font-size:.88rem}
+
+/* QR tabs */
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:6px;background:#141b3d;border-radius:999px;margin-bottom:14px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:0;background:transparent;color:var(--muted);padding:8px 13px;border-radius:999px;font:inherit;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{background:#fff;color:#0a1030;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.qrframe{position:relative;display:inline-block;padding:20px;margin:6px 0 10px}
+.qrframe .c{position:absolute;width:38px;height:38px;border:0 solid #f27a2b}
+.qrframe .tl{top:0;left:0;border-top-width:4px;border-left-width:4px;border-top-left-radius:16px;border-color:#4d7cff}
+.qrframe .tr{top:0;right:0;border-top-width:4px;border-right-width:4px;border-top-right-radius:16px}
+.qrframe .bl{bottom:0;left:0;border-bottom-width:4px;border-left-width:4px;border-bottom-left-radius:16px}
+.qrframe .br{bottom:0;right:0;border-bottom-width:4px;border-right-width:4px;border-bottom-right-radius:16px}
+#qr{position:relative;display:block;margin:0;background:#fff;padding:14px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.qrbadge{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:10px;
+  display:grid;place-items:center;color:#fff;font:700 15px/1 'Cairo',sans-serif;border:3px solid #fff;letter-spacing:.3px}
 footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:28px}
 
 [dir="rtl"] .row span{text-align:right}
@@ -115,8 +129,12 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:28px}
 
     <h2 data-en="Scan me" data-ar="امسحني">Scan me</h2>
     <div class="scan">
-      <div id="qr"></div>
-      <p data-en="Scan with your phone’s camera to add me to your contacts instantly." data-ar="امسح الكود بكاميرا موبايلك لإضافتي إلى جهات الاتصال فورًا.">Scan with your phone’s camera to add me to your contacts instantly.</p>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="qrframe">
+        <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+        <div id="qr" aria-live="polite"></div>
+      </div>
+      <p id="qrcap"></p>
     </div>
   </main>
 
@@ -125,10 +143,53 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:28px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-  // QR -> downloads the vCard directly
-  new QRCode(document.getElementById('qr'), {
-    text: 'https://alaadewer.github.io/contact/contact.vcf',
-    width: 180, height: 180, colorDark: '#070b1d', colorLight: '#ffffff'
+  let lang = 'en';
+  // QR tabs: one QR code per link
+  const BASE = 'https://alaadewer.github.io/contact/';
+  const QRS = [
+    { id:'contact',  en:'Save contact', ar:'حفظ جهة الاتصال', url: BASE + 'contact.vcf',                       badge:'AE', color:'#4d7cff',
+      capEn:'Scan to save my contact card to your phone.',  capAr:'امسح الكود لحفظ جهة الاتصال على موبايلك.' },
+    { id:'linkedin', en:'LinkedIn',     ar:'لينكدإن',          url:'https://www.linkedin.com/in/alaa-eldewer/', badge:'in', color:'#0a66c2',
+      capEn:'Scan to open my LinkedIn profile.',             capAr:'امسح الكود لفتح حسابي على لينكدإن.' },
+    { id:'whatsapp', en:'WhatsApp',     ar:'واتساب',           url:'https://wa.me/201014002876',               badge:'WA', color:'#1fa855',
+      capEn:'Scan to start a WhatsApp chat with me.',        capAr:'امسح الكود لبدء محادثة واتساب معي.' },
+    { id:'github',   en:'GitHub',       ar:'جيت هب',           url:'https://github.com/alaadewer',             badge:'GH', color:'#24292f',
+      capEn:'Scan to see my projects on GitHub.',            capAr:'امسح الكود لمشاهدة مشاريعي على جيت هب.' },
+    { id:'page',     en:'This page',    ar:'هذه الصفحة',       url: BASE,                                      badge:'AE', color:'#6c8cff',
+      capEn:'Scan to open this contact card.',               capAr:'امسح الكود لفتح كارت التواصل هذا.' }
+  ];
+  let current = QRS[0];
+  const tabsEl = document.getElementById('tabs');
+  const qrEl = document.getElementById('qr');
+
+  function drawQR() {
+    qrEl.innerHTML = '';
+    new QRCode(qrEl, {
+      text: current.url, width: 200, height: 200,
+      colorDark: '#070b1d', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.H   // high error correction so the center badge is safe
+    });
+    const badge = document.createElement('div');
+    badge.className = 'qrbadge';
+    badge.style.background = current.color;
+    badge.textContent = current.badge;
+    qrEl.appendChild(badge);
+  }
+  function renderCaption() {
+    document.getElementById('qrcap').textContent = lang === 'ar' ? current.capAr : current.capEn;
+    tabsEl.querySelectorAll('.tab').forEach((t, i) => t.textContent = lang === 'ar' ? QRS[i].ar : QRS[i].en);
+  }
+  QRS.forEach(q => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab'; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', q.id === current.id);
+    b.addEventListener('click', () => {
+      current = q;
+      tabsEl.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', 'false'));
+      b.setAttribute('aria-selected', 'true');
+      drawQR(); renderCaption();
+    });
+    tabsEl.appendChild(b);
   });
 
   // Share / copy
@@ -141,7 +202,6 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:28px}
   });
 
   // Arabic / English toggle
-  let lang = 'en';
   function applyLang() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -149,7 +209,9 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:28px}
       el.innerHTML = el.getAttribute('data-' + lang);
     });
     document.getElementById('lang').textContent = lang === 'ar' ? 'English' : 'عربي';
+    renderCaption();
   }
+  drawQR(); renderCaption();
   document.getElementById('lang').addEventListener('click', () => {
     lang = lang === 'en' ? 'ar' : 'en';
     applyLang();
